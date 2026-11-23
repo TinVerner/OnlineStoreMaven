@@ -4,6 +4,7 @@ import shop.model.Customer;
 import shop.model.Order;
 import shop.model.Product;
 import shop.repository.ProductRepository;
+import shop.metrics.AppMetrics;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,8 @@ public class OrderService {
             int productId,
             int quantity
     ) {
+        AppMetrics.OPERATIONS_TOTAL.increment();
+
         logger.info(
                 "Order request received: orderId={}, productId={}, quantity={}",
                 orderId,
@@ -35,6 +38,7 @@ public class OrderService {
         Product product = productRepository.findById(productId);
 
         if (product == null) {
+            AppMetrics.OPERATIONS_ERROR.increment();
             logger.error(
                     "Order processing failed: product with id={} was not found",
                     productId
@@ -44,6 +48,7 @@ public class OrderService {
         }
 
         if (quantity <= 0) {
+            AppMetrics.OPERATIONS_ERROR.increment();
             logger.warn(
                     "Invalid order quantity: productId={}, quantity={}",
                     productId,
@@ -54,6 +59,7 @@ public class OrderService {
         }
 
         if (product.getStockQuantity() < quantity) {
+            AppMetrics.OPERATIONS_ERROR.increment();
             logger.warn(
                     "Not enough stock: productId={}, requested={}, available={}",
                     productId,
@@ -65,6 +71,9 @@ public class OrderService {
         }
 
         product.setStockQuantity(product.getStockQuantity() - quantity);
+
+        AppMetrics.OPERATIONS_SUCCESS.increment();
+        AppMetrics.ORDERS_CREATED.increment();
 
         logger.info(
                 "Order created successfully: orderId={}, productId={}, quantity={}",

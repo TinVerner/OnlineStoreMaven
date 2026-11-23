@@ -1,15 +1,19 @@
 package shop;
 
+import shop.metrics.MetricsServer;
 import shop.model.Customer;
-import shop.model.Order;
 import shop.model.Product;
 import shop.repository.InMemoryProductRepository;
 import shop.repository.ProductRepository;
 import shop.service.OrderService;
 
+import java.util.Scanner;
+
 public class Main {
 
     public static void main(String[] args) {
+
+        MetricsServer.start();
 
         ProductRepository productRepository =
                 new InMemoryProductRepository();
@@ -18,7 +22,7 @@ public class Main {
                 1,
                 "Ноутбук",
                 2500.0,
-                2
+                100
         );
 
         productRepository.save(laptop);
@@ -31,28 +35,56 @@ public class Main {
         OrderService orderService =
                 new OrderService(productRepository);
 
-        try {
-            Order order = orderService.createOrder(
-                    1,
-                    customer,
-                    1,
-                    1
-            );
+        Scanner scanner = new Scanner(System.in);
 
-            System.out.println("Заказ успешно оформлен.");
-            System.out.println("Покупатель: " + order.getCustomer().getName());
-            System.out.println("Товар: " + order.getProduct().getName());
-            System.out.println("Количество: " + order.getQuantity());
-            System.out.println("Стоимость: " + order.getTotalPrice());
-            System.out.println(
-                    "Осталось на складе: " +
-                            order.getProduct().getStockQuantity()
-            );
+        while (true) {
+            System.out.println();
+            System.out.println("1 - успешный заказ");
+            System.out.println("2 - ошибка: товар не найден");
+            System.out.println("3 - ошибка: недостаточно товара");
+            System.out.println("0 - выход");
 
-        } catch (IllegalArgumentException e) {
-            System.out.println(
-                    "Ошибка оформления заказа: " + e.getMessage()
-            );
+            String command = scanner.nextLine();
+
+            if ("0".equals(command)) {
+                break;
+            }
+
+            try {
+                if ("1".equals(command)) {
+                    orderService.createOrder(
+                            100,
+                            customer,
+                            1,
+                            1
+                    );
+
+                    System.out.println("Заказ успешно оформлен.");
+                }
+
+                if ("2".equals(command)) {
+                    orderService.createOrder(
+                            101,
+                            customer,
+                            999,
+                            1
+                    );
+                }
+
+                if ("3".equals(command)) {
+                    orderService.createOrder(
+                            102,
+                            customer,
+                            1,
+                            1000
+                    );
+                }
+
+            } catch (IllegalArgumentException e) {
+                System.out.println(
+                        "Ошибка оформления заказа: " + e.getMessage()
+                );
+            }
         }
     }
 }
