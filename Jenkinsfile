@@ -60,11 +60,11 @@ pipeline {
                     }
 
                     echo "Selected environment: ${params.APP_ENV}"
+
+                    bat 'mvn dependency:copy-dependencies -DincludeScope=runtime'
+
+                    bat """java "-Dapp.config=config/${params.APP_ENV}.properties" -cp "target/online-store-1.0-SNAPSHOT.jar;target/dependency/*" shop.Main --check-config"""
                 }
-
-                bat 'mvn dependency:copy-dependencies -DincludeScope=runtime'
-
-                bat 'java "-Dapp.config=config/%APP_ENV%.properties" -cp "target/online-store-1.0-SNAPSHOT.jar;target/dependency/*" shop.Main --check-config'
             }
         }
     }
