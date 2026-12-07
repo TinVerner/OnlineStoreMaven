@@ -9,9 +9,21 @@ import shop.service.OrderService;
 
 import java.util.Scanner;
 
+import shop.config.ApplicationConfig;
+
 public class Main {
 
     public static void main(String[] args) {
+        ApplicationConfig config = ApplicationConfig.load();
+
+        System.out.println("Окружение: " + config.getEnvironment());
+        System.out.println("Минимальная сумма: " + config.getMinOrderAmount());
+        System.out.println("Максимальное количество: " + config.getMaxOrderQuantity());
+
+        if (args.length > 0 && "--check-config".equals(args[0])) {
+            System.out.println("Configuration check passed.");
+            return;
+        }
 
         MetricsServer.start();
 
@@ -33,7 +45,7 @@ public class Main {
         );
 
         OrderService orderService =
-                new OrderService(productRepository);
+                new OrderService(productRepository, config);
 
         Scanner scanner = new Scanner(System.in);
 
@@ -42,6 +54,7 @@ public class Main {
             System.out.println("1 - успешный заказ");
             System.out.println("2 - ошибка: товар не найден");
             System.out.println("3 - ошибка: недостаточно товара");
+            System.out.println("4 - оформить заказ с выбором количества");
             System.out.println("0 - выход");
 
             String command = scanner.nextLine();
@@ -77,6 +90,22 @@ public class Main {
                             customer,
                             1,
                             1000
+                    );
+                }
+                if ("4".equals(command)) {
+                    System.out.println("Введите количество товаров:");
+
+                    int quantity = Integer.parseInt(scanner.nextLine());
+
+                    orderService.createOrder(
+                            103,
+                            customer,
+                            1,
+                            quantity
+                    );
+
+                    System.out.println(
+                            "Заказ оформлен. Сумма: " + laptop.getPrice() * quantity
                     );
                 }
 

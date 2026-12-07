@@ -9,15 +9,21 @@ import shop.metrics.AppMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import shop.config.ApplicationConfig;
+
 public class OrderService {
 
     private final ProductRepository productRepository;
+    private final ApplicationConfig config;
 
     private static final Logger logger = LoggerFactory.getLogger(OrderService.class);
 
-    public OrderService(ProductRepository productRepository) {
+    public OrderService(
+            ProductRepository productRepository,
+            ApplicationConfig config
+    ) {
         this.productRepository = productRepository;
-
+        this.config = config;
     }
 
     public Order createOrder(
@@ -70,6 +76,37 @@ public class OrderService {
             throw new IllegalArgumentException("Недостаточное кол-во товара на складе.");
         }
 
+        if (quantity > config.getMaxOrderQuantity()) {
+            AppMetrics.OPERATIONS_ERROR.increment();
+
+            logger.warn(
+                    "Order quantity exceeds limit: requested={}, max={}",
+                    quantity,
+                    config.getMaxOrderQuantity()
+            );
+
+            throw new IllegalArgumentException(
+                    "Максимальное количество товаров: " + config.getMaxOrderQuantity()
+            );
+        }
+
+        double totalAmount = product.getPrice() * quantity;
+
+        if (totalAmount < config.getMinOrderAmount()) {
+            AppMetrics.OPERATIONS_ERROR.increment();
+
+            logger.warn(
+                    "Order amount is too low: amount={}, min={}",
+                    totalAmount,
+                    config.getMinOrderAmount()
+            );
+
+            throw new IllegalArgumentException(
+                    "Минимальная сумма заказа: "
+                            + config.getMinOrderAmount()
+            );
+        }
+        
         product.setStockQuantity(product.getStockQuantity() - quantity);
 
         AppMetrics.OPERATIONS_SUCCESS.increment();

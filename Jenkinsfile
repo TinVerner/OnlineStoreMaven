@@ -5,7 +5,16 @@ pipeline {
         maven 'Maven-3.9.16'
     }
 
+    parameters {
+        choice(
+            name: 'APP_ENV',
+            choices: ['dev', 'test'],
+            description: 'Select application environment'
+        )
+    }
+
     stages {
+
         stage('Check Structure') {
             steps {
                 bat 'if not exist pom.xml exit /b 1'
@@ -40,6 +49,22 @@ pipeline {
         stage('Package') {
             steps {
                 bat 'mvn package -DskipTests'
+            }
+        }
+
+        stage('Check Configuration') {
+            steps {
+                script {
+                    if (!(params.APP_ENV in ['dev', 'test'])) {
+                        error('Unsupported environment')
+                    }
+
+                    echo "Selected environment: ${params.APP_ENV}"
+                }
+
+                bat 'mvn dependency:copy-dependencies -DincludeScope=runtime'
+
+                bat 'java "-Dapp.config=config/%APP_ENV%.properties" -cp "target/online-store-1.0-SNAPSHOT.jar;target/dependency/*" shop.Main --check-config'
             }
         }
     }
