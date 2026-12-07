@@ -67,5 +67,22 @@ pipeline {
                 }
             }
         }
+
+        stage('Check Administrative Operation') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'shop-admin-token',
+                        variable: 'SHOP_ADMIN_TOKEN'
+                    )
+                ]) {
+                    script {
+                        bat """@echo off
+        java "-Dapp.config=config/${params.APP_ENV}.properties" -cp "target/online-store-1.0-SNAPSHOT.jar;target/dependency/*" shop.Main --check-admin
+        """
+                    }
+                }
+            }
+        }
     }
 }

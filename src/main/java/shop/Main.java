@@ -10,6 +10,8 @@ import shop.service.OrderService;
 import java.util.Scanner;
 
 import shop.config.ApplicationConfig;
+import shop.model.Order;
+import shop.service.AdminOrderService;
 
 public class Main {
 
@@ -22,6 +24,11 @@ public class Main {
 
         if (args.length > 0 && "--check-config".equals(args[0])) {
             System.out.println("Configuration check passed.");
+            return;
+        }
+
+        if (args.length > 0 && "--check-admin".equals(args[0])) {
+            runAdminCheck(config);
             return;
         }
 
@@ -115,5 +122,73 @@ public class Main {
                 );
             }
         }
+    }
+
+    private static void runAdminCheck(ApplicationConfig config) {
+
+        String adminToken = System.getenv("SHOP_ADMIN_TOKEN");
+
+        AdminOrderService adminService =
+                new AdminOrderService(adminToken);
+
+        ProductRepository repository =
+                new InMemoryProductRepository();
+
+        Product product =
+                new Product(1, "Ноутбук", 2500.0, 100);
+
+        repository.save(product);
+
+        Customer customer = new Customer(1, "Анна");
+
+        OrderService orderService =
+                new OrderService(repository, config);
+
+        Order order = orderService.createOrder(
+                1, customer, 1, 2
+        );
+
+        System.out.println(
+                "Initial order status: " + order.getStatus()
+        );
+
+        try {
+            adminService.changeOrderStatus(
+                    order,
+                    Order.Status.CONFIRMED,
+                    ""
+            );
+
+            throw new IllegalStateException(
+                    "Invalid token was accepted"
+            );
+
+        } catch (SecurityException e) {
+            System.out.println("Invalid token correctly rejected.");
+        }
+
+        if (order.getStatus() != Order.Status.CREATED) {
+            throw new IllegalStateException(
+                    "Order status was unexpectedly changed"
+            );
+        }
+
+        adminService.changeOrderStatus(
+                order,
+                Order.Status.CONFIRMED,
+                adminToken
+        );
+
+        if (order.getStatus() != Order.Status.CONFIRMED) {
+            throw new IllegalStateException(
+                    "Order status was not changed"
+            );
+        }
+
+        System.out.println(
+                "Final order status: " + order.getStatus()
+        );
+
+        System.out.println("Administrative operation passed.");
     }
 }

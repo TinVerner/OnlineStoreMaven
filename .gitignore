@@ -2,3 +2,7 @@ target/
 .idea/
 *.iml
 out/
+
+.env
+config/local.properties
+config/secrets.properties

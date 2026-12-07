@@ -2,6 +2,14 @@ package shop.model;
 
 public class Order {
 
+    public enum Status {
+    CREATED,
+    CONFIRMED,
+    CANCELLED
+    }
+
+    private Status status = Status.CREATED;
+
     private final int id;
     private final Customer customer;
     private final Product product;
@@ -34,5 +42,13 @@ public class Order {
 
     public double getTotalPrice() {
         return totalPrice;
+    }
+
+    public Status getStatus() {
+        return status;
+    }
+
+    public void setStatus(Status status) {
+        this.status = status;
     }
 }
