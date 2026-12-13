@@ -32,6 +32,11 @@ public class Main {
             return;
         }
 
+        if (args.length > 0 && "--smoke-test".equals(args[0])) {
+            DeploymentDemo.run(config);
+            return;
+        }
+
         MetricsServer.start();
 
         ProductRepository productRepository =

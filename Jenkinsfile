@@ -5,6 +5,10 @@ pipeline {
         maven 'Maven-3.9.16'
     }
 
+    environment {
+        DEPLOY_DIR = 'D:\\University\\4_course\\7_semestr\\ИП ПРПО\\deploy\\OnlineStore'
+    }
+
     parameters {
         choice(
             name: 'APP_ENV',
@@ -82,6 +86,28 @@ pipeline {
         """
                     }
                 }
+            }
+        }
+
+        stage('Check Deployment Access') {
+            steps {
+                bat 'whoami'
+
+                bat '''
+                    if not exist "%DEPLOY_DIR%" mkdir "%DEPLOY_DIR%"
+                    if not exist "%DEPLOY_DIR%" exit /b 1
+                '''
+
+                bat '''
+                    echo Jenkins access OK > "%DEPLOY_DIR%\\access-test.txt"
+                    if errorlevel 1 exit /b 1
+                '''
+
+                bat 'type "%DEPLOY_DIR%\\access-test.txt"'
+
+                bat 'del "%DEPLOY_DIR%\\access-test.txt"'
+
+                bat 'java -version'
             }
         }
     }
