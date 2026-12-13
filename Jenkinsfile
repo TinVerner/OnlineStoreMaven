@@ -65,9 +65,7 @@ pipeline {
 
                     echo "Selected environment: ${params.APP_ENV}"
 
-                    bat 'mvn dependency:copy-dependencies -DincludeScope=runtime'
-
-                    bat """java "-Dapp.config=config/${params.APP_ENV}.properties" -cp "target/online-store-1.0-SNAPSHOT.jar;target/dependency/*" shop.Main --check-config"""
+                    bat """java "-Dapp.config=config/${params.APP_ENV}.properties" -jar target/online-store-1.0-SNAPSHOT.jar --check-config"""
                 }
             }
         }
@@ -81,9 +79,7 @@ pipeline {
                     )
                 ]) {
                     script {
-                        bat """@echo off
-        java "-Dapp.config=config/${params.APP_ENV}.properties" -cp "target/online-store-1.0-SNAPSHOT.jar;target/dependency/*" shop.Main --check-admin
-        """
+                        bat """@echo off java "-Dapp.config=config/${params.APP_ENV}.properties" -jar target/online-store-1.0-SNAPSHOT.jar --check-admin"""
                     }
                 }
             }
@@ -108,6 +104,59 @@ pipeline {
                 bat 'del "%DEPLOY_DIR%\\access-test.txt"'
 
                 bat 'java -version'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                bat '''
+                    @echo off
+
+                    echo Checking build artifact...
+
+                    if not exist "target\\online-store-1.0-SNAPSHOT.jar" exit /b 1
+                    if not exist "config\\dev.properties" exit /b 1
+                    if not exist "config\\test.properties" exit /b 1
+
+                    echo Preparing deployment directory...
+
+                    if not exist "%DEPLOY_DIR%" (
+                        mkdir "%DEPLOY_DIR%" || exit /b 1
+                    )
+
+                    if not exist "%DEPLOY_DIR%\\config" (
+                        mkdir "%DEPLOY_DIR%\\config" || exit /b 1
+                    )
+
+                    if not exist "%DEPLOY_DIR%\\backup" (
+                        mkdir "%DEPLOY_DIR%\\backup" || exit /b 1
+                    )
+
+                    echo Checking previous application version...
+
+                    if exist "%DEPLOY_DIR%\\application.jar" (
+                        copy /Y "%DEPLOY_DIR%\\application.jar" "%DEPLOY_DIR%\\backup\\previous-application.jar" || exit /b 1
+                        echo Previous version saved.
+                    ) else (
+                        echo First deployment. No previous version.
+                    )
+
+                    echo Deploying application...
+
+                    copy /Y "target\\online-store-1.0-SNAPSHOT.jar" "%DEPLOY_DIR%\\application.jar" || exit /b 1
+
+                    echo Copying configuration files...
+
+                    copy /Y "config\\dev.properties" "%DEPLOY_DIR%\\config\\dev.properties" || exit /b 1
+
+                    copy /Y "config\\test.properties" "%DEPLOY_DIR%\\config\\test.properties" || exit /b 1
+
+                    if not exist "%DEPLOY_DIR%\\application.jar" exit /b 1
+                    if not exist "%DEPLOY_DIR%\\config\\dev.properties" exit /b 1
+                    if not exist "%DEPLOY_DIR%\\config\\test.properties" exit /b 1
+
+                    echo DEPLOYMENT COMPLETED
+                '''
             }
         }
     }
