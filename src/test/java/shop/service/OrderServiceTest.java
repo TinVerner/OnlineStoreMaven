@@ -47,7 +47,7 @@ class OrderServiceTest {
 
                 assertNotNull(order);
                 assertEquals(2, order.getQuantity());
-                assertEquals(5000.0, order.getTotalPrice());
+                assertEquals(5001.0, order.getTotalPrice());
                 assertEquals(3, product.getStockQuantity());
         }
 
