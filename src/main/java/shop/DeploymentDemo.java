@@ -13,6 +13,7 @@ public class DeploymentDemo {
     public static void run(ApplicationConfig config) {
 
         System.out.println("Deployment verification started");
+        System.out.println("OnlineStore application version: 1.1");
         System.out.println("Environment: " + config.getEnvironment());
 
         boolean testEnvironment =
