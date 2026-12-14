@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    options {
+        disableConcurrentBuilds()
+    }
+
     tools {
         maven 'Maven-3.9.16'
     }
@@ -109,6 +113,11 @@ pipeline {
 
         stage('Deploy') {
             steps {
+                script {
+                    env.BACKUP_CREATED = 'false'
+                    env.DEPLOY_STARTED = 'false'
+                }
+
                 bat '''
                     @echo off
 
@@ -131,15 +140,34 @@ pipeline {
                     if not exist "%DEPLOY_DIR%\\backup" (
                         mkdir "%DEPLOY_DIR%\\backup" || exit /b 1
                     )
+                '''
 
-                    echo Checking previous application version...
+                script {
+                    if (fileExists("${env.DEPLOY_DIR}/application.jar")) {
 
-                    if exist "%DEPLOY_DIR%\\application.jar" (
-                        copy /Y "%DEPLOY_DIR%\\application.jar" "%DEPLOY_DIR%\\backup\\previous-application.jar" || exit /b 1
-                        echo Previous version saved.
-                    ) else (
-                        echo First deployment. No previous version.
-                    )
+                        echo 'Saving previous application version...'
+
+                        bat '''
+                            @echo off
+
+                            copy /Y "%DEPLOY_DIR%\\application.jar" "%DEPLOY_DIR%\\backup\\previous-application.jar" || exit /b 1
+
+                            fc /b "%DEPLOY_DIR%\\application.jar" "%DEPLOY_DIR%\\backup\\previous-application.jar" || exit /b 1
+
+                            echo BACKUP CREATED SUCCESSFULLY
+                        '''
+
+                        env.BACKUP_CREATED = 'true'
+
+                    } else {
+                        echo 'First deployment. No previous version.'
+                    }
+
+                    env.DEPLOY_STARTED = 'true'
+                }
+
+                bat '''
+                    @echo off
 
                     echo Deploying application...
 
@@ -191,6 +219,60 @@ pipeline {
 
                     echo APPLICATION VERIFICATION SUCCESSFUL
                 '''
+            }
+        }
+
+        post {
+            failure {
+                script {
+                    if (env.DEPLOY_STARTED == 'true') {
+
+                        echo 'Deployment failed.'
+
+                        if (env.BACKUP_CREATED == 'true') {
+
+                            echo 'ROLLBACK STARTED'
+
+                            bat '''
+                                @echo off
+
+                                if not exist "%DEPLOY_DIR%\\backup\\previous-application.jar" (
+                                    echo ERROR: Backup file not found
+                                    exit /b 1
+                                )
+
+                                echo Restoring previous application version...
+
+                                copy /Y "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar" || exit /b 1
+
+                                fc /b "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar" || exit /b 1
+
+                                echo PREVIOUS VERSION RESTORED
+
+                                echo Checking restored application...
+
+                                java "-Dapp.config=%DEPLOY_DIR%\\config\\%APP_ENV%.properties" -jar "%DEPLOY_DIR%\\application.jar" --smoke-test
+
+                                if errorlevel 1 (
+                                    echo RESTORED APPLICATION VERIFICATION FAILED
+                                    exit /b 1
+                                )
+
+                                echo ROLLBACK COMPLETED SUCCESSFULLY
+                            '''
+
+                        } else {
+                            echo 'Rollback impossible. No previous version available.'
+                        }
+
+                    } else {
+                        echo 'Deployment was not started. Rollback is not required.'
+                    }
+                }
+            }
+
+            success {
+                echo 'PIPELINE COMPLETED SUCCESSFULLY'
             }
         }
     }
