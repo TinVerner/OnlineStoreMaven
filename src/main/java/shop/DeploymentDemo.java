@@ -16,12 +16,6 @@ public class DeploymentDemo {
         System.out.println("OnlineStore application version: 1.1");
         System.out.println("Environment: " + config.getEnvironment());
 
-        if ("dev".equals(config.getEnvironment())) {
-                throw new IllegalStateException(
-                        "Final rollback experiment"
-                );
-        }
-
         boolean testEnvironment =
                 "test".equals(config.getEnvironment());
 
