@@ -15,12 +15,6 @@ public class DeploymentDemo {
         System.out.println("Deployment verification started");
         System.out.println("Environment: " + config.getEnvironment());
 
-        if ("dev".equals(config.getEnvironment())) {
-                throw new IllegalStateException(
-                        "Simulated deployment failure for rollback testing"
-                );
-        }
-
         boolean testEnvironment =
                 "test".equals(config.getEnvironment());
 
