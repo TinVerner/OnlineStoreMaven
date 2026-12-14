@@ -221,59 +221,59 @@ pipeline {
                 '''
             }
         }
+    }
 
-        post {
-            failure {
-                script {
-                    if (env.DEPLOY_STARTED == 'true') {
+    post {
+        failure {
+            script {
+                if (env.DEPLOY_STARTED == 'true') {
 
-                        echo 'Deployment failed.'
+                    echo 'Deployment failed.'
 
-                        if (env.BACKUP_CREATED == 'true') {
+                    if (env.BACKUP_CREATED == 'true') {
 
-                            echo 'ROLLBACK STARTED'
+                        echo 'ROLLBACK STARTED'
 
-                            bat '''
-                                @echo off
+                        bat '''
+                            @echo off
 
-                                if not exist "%DEPLOY_DIR%\\backup\\previous-application.jar" (
-                                    echo ERROR: Backup file not found
-                                    exit /b 1
-                                )
+                            if not exist "%DEPLOY_DIR%\\backup\\previous-application.jar" (
+                                echo ERROR: Backup file not found
+                                exit /b 1
+                            )
 
-                                echo Restoring previous application version...
+                            echo Restoring previous application version...
 
-                                copy /Y "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar" || exit /b 1
+                            copy /Y "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar" || exit /b 1
 
-                                fc /b "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar" || exit /b 1
+                            fc /b "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar" || exit /b 1
 
-                                echo PREVIOUS VERSION RESTORED
+                            echo PREVIOUS VERSION RESTORED
 
-                                echo Checking restored application...
+                            echo Checking restored application...
 
-                                java "-Dapp.config=%DEPLOY_DIR%\\config\\%APP_ENV%.properties" -jar "%DEPLOY_DIR%\\application.jar" --smoke-test
+                            java "-Dapp.config=%DEPLOY_DIR%\\config\\%APP_ENV%.properties" -jar "%DEPLOY_DIR%\\application.jar" --smoke-test
 
-                                if errorlevel 1 (
-                                    echo RESTORED APPLICATION VERIFICATION FAILED
-                                    exit /b 1
-                                )
+                            if errorlevel 1 (
+                                echo RESTORED APPLICATION VERIFICATION FAILED
+                                exit /b 1
+                            )
 
-                                echo ROLLBACK COMPLETED SUCCESSFULLY
-                            '''
-
-                        } else {
-                            echo 'Rollback impossible. No previous version available.'
-                        }
+                            echo ROLLBACK COMPLETED SUCCESSFULLY
+                        '''
 
                     } else {
-                        echo 'Deployment was not started. Rollback is not required.'
+                        echo 'Rollback impossible. No previous version available.'
                     }
+
+                } else {
+                    echo 'Deployment was not started. Rollback is not required.'
                 }
             }
+        }
 
-            success {
-                echo 'PIPELINE COMPLETED SUCCESSFULLY'
-            }
+        success {
+            echo 'PIPELINE COMPLETED SUCCESSFULLY'
         }
     }
 }
