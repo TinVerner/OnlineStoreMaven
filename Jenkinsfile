@@ -159,5 +159,39 @@ pipeline {
                 '''
             }
         }
+
+        stage('Run and Verify') {
+            steps {
+                echo "Selected environment: ${params.APP_ENV}"
+
+                bat '''
+                    @echo off
+
+                    echo Checking deployed application...
+
+                    if not exist "%DEPLOY_DIR%\\application.jar" (
+                        echo ERROR: Application JAR not found
+                        exit /b 1
+                    )
+
+                    if not exist "%DEPLOY_DIR%\\config\\%APP_ENV%.properties" (
+                        echo ERROR: Configuration file not found
+                        exit /b 1
+                    )
+
+                    echo Starting application...
+                    echo Environment: %APP_ENV%
+
+                    java "-Dapp.config=%DEPLOY_DIR%\\config\\%APP_ENV%.properties" -jar "%DEPLOY_DIR%\\application.jar" --smoke-test
+
+                    if errorlevel 1 (
+                        echo APPLICATION VERIFICATION FAILED
+                        exit /b 1
+                    )
+
+                    echo APPLICATION VERIFICATION SUCCESSFUL
+                '''
+            }
+        }
     }
 }
