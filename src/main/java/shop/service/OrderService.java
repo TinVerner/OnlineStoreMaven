@@ -44,7 +44,7 @@ public class OrderService {
         Product product = productRepository.findById(productId);
 
         if (product == null) {
-            AppMetrics.OPERATIONS_ERROR.increment();
+            AppMetrics.recordRejectedOrder();
             logger.warn(
                     "Order processing failed: product with id={} was not found",
                     productId
@@ -54,7 +54,7 @@ public class OrderService {
         }
 
         if (quantity <= 0) {
-            AppMetrics.OPERATIONS_ERROR.increment();
+            AppMetrics.recordRejectedOrder();
             logger.warn(
                     "Invalid order quantity: productId={}, quantity={}",
                     productId,
@@ -65,7 +65,7 @@ public class OrderService {
         }
 
         if (product.getStockQuantity() < quantity) {
-            AppMetrics.OPERATIONS_ERROR.increment();
+            AppMetrics.recordRejectedOrder();
             logger.warn(
                     "Not enough stock: productId={}, requested={}, available={}",
                     productId,
@@ -77,7 +77,7 @@ public class OrderService {
         }
 
         if (quantity > config.getMaxOrderQuantity()) {
-            AppMetrics.OPERATIONS_ERROR.increment();
+            AppMetrics.recordRejectedOrder();
 
             logger.warn(
                     "Order quantity exceeds limit: requested={}, max={}",
@@ -93,7 +93,7 @@ public class OrderService {
         double totalAmount = product.getPrice() * quantity;
 
         if (totalAmount < config.getMinOrderAmount()) {
-            AppMetrics.OPERATIONS_ERROR.increment();
+            AppMetrics.recordRejectedOrder();
 
             logger.warn(
                     "Order amount is too low: amount={}, min={}",

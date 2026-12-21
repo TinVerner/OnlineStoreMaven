@@ -28,6 +28,16 @@ public class AppMetrics {
             Counter.builder("shop_orders_created")
                     .description("Number of successfully created orders")
                     .register(REGISTRY);
+                    
+    public static final Counter ERRORS =
+            Counter.builder("application_errors")
+                    .description("Order rejections and invalid quantity input")
+                    .register(REGISTRY);
+
+    public static void recordRejectedOrder() {
+        OPERATIONS_ERROR.increment();
+        ERRORS.increment();
+    }
 
     private AppMetrics() {
     }

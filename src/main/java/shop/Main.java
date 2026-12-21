@@ -16,6 +16,8 @@ import shop.service.AdminOrderService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import shop.metrics.AppMetrics;
+
 public class Main {
     private static final Logger logger = LoggerFactory.getLogger(Main.class);
 
@@ -112,7 +114,7 @@ public class Main {
                 if ("4".equals(command)) {
                     System.out.println("Введите количество товаров:");
 
-                    int quantity = Integer.parseInt(scanner.nextLine());
+                    int quantity = Integer.parseInt(scanner.nextLine().trim());
 
                     orderService.createOrder(
                             103,
@@ -126,6 +128,8 @@ public class Main {
                     );
                 }
             } catch (NumberFormatException e) {
+                AppMetrics.ERRORS.increment();
+
                 logger.warn("Invalid quantity input: expected an integer");
                 System.out.println(
                          "Введите количество целым числом, например 2."
