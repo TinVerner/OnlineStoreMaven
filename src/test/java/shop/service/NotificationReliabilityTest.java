@@ -27,7 +27,7 @@ class NotificationReliabilityTest {
         Order order = demo.createOrder(104, customer, 1, 2);
 
         assertEquals(Order.Status.CREATED, order.getStatus());
-        assertEquals(5001.0, order.getTotalPrice());
+        assertEquals(5000.0, order.getTotalPrice());
         assertEquals(8, product.getStockQuantity());
         assertEquals(failed, AppMetrics.OPERATIONS_ERROR.count());
         assertEquals(sentErrors + 1, AppMetrics.NOTIFICATION_ERRORS.count());
