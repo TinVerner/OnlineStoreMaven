@@ -6,6 +6,7 @@ import shop.model.Product;
 import shop.repository.InMemoryProductRepository;
 import shop.repository.ProductRepository;
 import shop.service.OrderService;
+import shop.service.FailingNotificationService;
 
 import java.util.Scanner;
 
@@ -74,8 +75,10 @@ public class Main {
             System.out.println("2 - ошибка: товар не найден");
             System.out.println("3 - ошибка: недостаточно товара");
             System.out.println("4 - оформить заказ с выбором количества");
+            System.out.println("5 - заказ со сбоем уведомления");
             System.out.println("0 - выход");
 
+            System.out.println("Остаток ноутбуков: " + laptop.getStockQuantity());
             String command = scanner.nextLine();
 
             if ("0".equals(command)) {
@@ -126,6 +129,15 @@ public class Main {
                     System.out.println(
                             "Заказ оформлен. Сумма: " + laptop.getPrice() * quantity
                     );
+                }
+
+                if ("5".equals(command)) {
+                    OrderService demo = new OrderService(
+                            productRepository, config, new FailingNotificationService()
+                    );
+                    Order order = demo.createOrder(104, customer, 1, 2);
+                    System.out.println("Заказ оформлен. Статус: " + order.getStatus()
+                            + ", сумма: " + order.getTotalPrice());
                 }
             } catch (NumberFormatException e) {
                 AppMetrics.ERRORS.increment();

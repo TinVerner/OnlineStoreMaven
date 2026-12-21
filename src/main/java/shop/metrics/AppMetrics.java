@@ -31,7 +31,12 @@ public class AppMetrics {
                     
     public static final Counter ERRORS =
             Counter.builder("application_errors")
-                    .description("Order rejections and invalid quantity input")
+                    .description("Order rejections, invalid input and notification failures")
+                    .register(REGISTRY);
+
+    public static final Counter NOTIFICATION_ERRORS =
+            Counter.builder("shop_notification_errors")
+                    .description("Failed order notifications")
                     .register(REGISTRY);
 
     public static void recordRejectedOrder() {

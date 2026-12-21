@@ -15,6 +15,7 @@ public class OrderService {
 
     private final ProductRepository productRepository;
     private final ApplicationConfig config;
+    private final NotificationService notifications;
 
     private static final Logger logger = LoggerFactory.getLogger(OrderService.class);
 
@@ -22,6 +23,15 @@ public class OrderService {
             ProductRepository productRepository,
             ApplicationConfig config
     ) {
+        this(productRepository, config, new ConsoleNotificationService());
+    }
+
+    public OrderService(
+            ProductRepository productRepository,
+            ApplicationConfig config,
+            NotificationService notifications
+    ) {
+        this.notifications = notifications;
         this.productRepository = productRepository;
         this.config = config;
     }
@@ -119,6 +129,14 @@ public class OrderService {
                 quantity
         );
 
-        return new Order(orderId, customer, product, quantity);
+        Order order = new Order(orderId, customer, product, quantity);
+        try {
+            notifications.sendNotification("Order created: " + orderId);
+        } catch (IllegalStateException e) {
+            AppMetrics.NOTIFICATION_ERRORS.increment();
+            AppMetrics.ERRORS.increment();
+            logger.error("Notification failed for orderId={}: {}", orderId, e.getMessage());
+        }
+        return order;
     }
 }
