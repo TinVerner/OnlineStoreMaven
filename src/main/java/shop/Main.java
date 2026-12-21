@@ -13,9 +13,14 @@ import shop.config.ApplicationConfig;
 import shop.model.Order;
 import shop.service.AdminOrderService;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class Main {
+    private static final Logger logger = LoggerFactory.getLogger(Main.class);
 
     public static void main(String[] args) {
+        
         ApplicationConfig config = ApplicationConfig.load();
 
         System.out.println("Окружение: " + config.getEnvironment());
@@ -120,6 +125,11 @@ public class Main {
                             "Заказ оформлен. Сумма: " + laptop.getPrice() * quantity
                     );
                 }
+            } catch (NumberFormatException e) {
+                logger.warn("Invalid quantity input: expected an integer");
+                System.out.println(
+                         "Введите количество целым числом, например 2."
+                );
 
             } catch (IllegalArgumentException e) {
                 System.out.println(

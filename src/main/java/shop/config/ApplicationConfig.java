@@ -80,7 +80,9 @@ public class ApplicationConfig {
         try (Reader reader = Files.newBufferedReader(path)) {
             properties.load(reader);
         } catch (IOException e) {
-            logger.error("Cannot load configuration: {}", path);
+            logger.error("Cannot load configuration: {} ({})",
+            path,
+            e.getClass().getSimpleName());
 
             throw new IllegalArgumentException(
                     "Не удалось загрузить конфигурацию: " + path,

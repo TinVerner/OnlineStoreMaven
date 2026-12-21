@@ -45,7 +45,7 @@ public class OrderService {
 
         if (product == null) {
             AppMetrics.OPERATIONS_ERROR.increment();
-            logger.error(
+            logger.warn(
                     "Order processing failed: product with id={} was not found",
                     productId
             );
