@@ -50,7 +50,14 @@ pipeline {
 
         stage('Test') {
             steps {
-                bat 'mvn test'
+                bat 'mvn test "-Dtest=*Test,!*ReliabilityTest"'
+            }
+        }
+
+        stage('Reliability Testing') {
+            steps {
+                echo 'Running reliability tests for orders and notifications'
+                bat 'mvn test "-Dtest=*ReliabilityTest"'
             }
         }
 
